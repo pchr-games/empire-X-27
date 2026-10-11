@@ -562,7 +562,7 @@ body.admin-abuse-active{background:radial-gradient(circle at 50% -15%,rgba(255,0
             <li>🎃 <strong>Halloween:</strong> ¡10 memes exclusivos y una nueva rareza!</li>
             <li>🎁 <strong>Mystery Boxes:</strong> abre cajas para conseguir memes exclusivos de Halloween.</li>
             <li>👻 <strong>Interfaz Halloween:</strong> tienda temática con recompensas especiales.</li>
-            <li>⚡ <strong>Admin Abuse:</strong> ¡confeti, x5 cantidad de stock, x3 suerte de stock, x2 dinero y DROP MÍTICO al terminar!</li>
+            <li>⚡ <strong>Admin Abuse:</strong> ¡confeti, x5 cantidad de stock, x3 suerte de stock, x2 dinero y un MÍTICO garantizado (100%) en cada restock!</li>
             <li>🏆 <strong>Meme Pass:</strong> pase de temporada (pista gratis y pista PLUS) · botón bajo Códigos.</li>
             <li>🧳 <strong>Mercader Viajero:</strong> descuentos y trueques por tiempo limitado.</li>
             <li>📊 <strong>Estadísticas:</strong> mira todo lo que has hecho.</li>
@@ -866,7 +866,10 @@ function triggerAdminAbuseEndDrop() {
   clearTimeout(window.__adminRefreshTimer);
   window.__adminRefreshTimer = setTimeout(() => {
     const notice = document.getElementById("adminRefreshNotice");
-    if (notice) notice.style.display = "block";
+    if (notice) {
+      notice.style.display = "block";
+      setTimeout(() => { notice.style.display = "none"; }, 60000);
+    }
     playSound("alarm");
   }, 120000);
 
@@ -1731,7 +1734,8 @@ function loadGame() {
   fetchOnlineLeaderboard();
 
   const savedAdminEndTime = Number(localStorage.getItem("brainrot_admin_end_time")) || 0;
-  if (savedAdminEndTime && Date.now() >= savedAdminEndTime + 120000) {
+  if (savedAdminEndTime && Date.now() >= savedAdminEndTime + 120000 && Date.now() < savedAdminEndTime + 180000) {
+    setTimeout(() => { const n = document.getElementById("adminRefreshNotice"); if (n) n.style.display = "none"; }, savedAdminEndTime + 180000 - Date.now());
     const notice = document.getElementById("adminRefreshNotice");
     if (notice) notice.style.display = "block";
   }
@@ -2069,15 +2073,19 @@ function restockShop(forceMythic = false) {
 
   checkHighRarityStock(shopMemes);
 
-  /* DROP MÍTICO GARANTIZADO */
-  if (forceMythic && rebirths >= 5) {
+  /* DROP MÍTICO GARANTIZADO: 100% en cada restock mientras dura el Admin Abuse (y en el drop final), sin exigir rebirths. */
+  const dropMessage = document.getElementById("adminDropMessage");
+  if (forceMythic || isAdminAbuseActive()) {
     const mythics = shopMemes.filter(item => item.rarity === "Mítico");
     if (mythics.length > 0) {
       const selected = mythics[Math.floor(Math.random() * mythics.length)];
       selected.stock = Math.max(1, selected.stock);
       selected.adminGuaranteed = true;
       adminGuaranteedMythicPending = true;
+      if (dropMessage) dropMessage.style.display = "block";
     }
+  } else if (dropMessage) {
+    dropMessage.style.display = "none";
   }
 
   shopMemes = shopMemes.sort((a, b) => a.cps - b.cps);
